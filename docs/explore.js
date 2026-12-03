@@ -1,5 +1,5 @@
-import { games, openGames } from './games.js?v=202612031413';
-import { sound } from './sound.js?v=202612031413';
+import { games, openGames } from './games.js?v=202612032105';
+import { sound } from './sound.js?v=202612032105';
 const places = [
   { id: 'market', name: 'Pasar Malam', type: 'Night market', tone: '#bb6845', point: [6.58, .14, 3.14], distance: 4.5, angle: .35, tilt: .91 },
   { id: 'gate', name: 'Town entrance', type: 'Welcome arch', tone: '#658052', point: [0, .15, 5.75], distance: 1.95, angle: .20, tilt: 1.22 },
@@ -10,7 +10,7 @@ const places = [
 ];
 // The same catalogue places the Episode 3 Blender stalls and their map destinations.
 try {
-  const response = await fetch('./assets/episode3-places.json?v=ep5');
+  const response = await fetch('./assets/episode3-places.json?v=ep5b');
   if (!response.ok) throw new Error('Market catalogue ' + response.status);
   for (const shop of await response.json()) {
     places.push({detail: true, type: 'Pasar Malam', tone: '#ad6652', distance: .74,
@@ -446,7 +446,7 @@ const order = ['pip', 'mansion', 'semi', 'terrace', 'apartment', 'stall'];
 const linkedGame = {flip: 'hus', special: 'hus', huss: 'hus'}[params.get('game')] || params.get('game');   // a shared score opens the stall its game is played at
 const linkedPlace = places.find(p => p.id === params.get('place')) || places.find(p => linkedGame && stallGame[p.id] === linkedGame);
 if (linkedPlace) choose(linkedPlace, true);
-const roster = fetch('./assets/residents.json?v=ep5').then(r => r.json()).then(data => {
+const roster = fetch('./assets/residents.json?v=ep5b').then(r => r.json()).then(data => {
   people = data.residents.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.lot.localeCompare(b.lot));
   const count = people.filter(o => o.kind !== 'pip').length;
   const toNext = Math.max(0, 85 - count);
@@ -803,7 +803,7 @@ async function start() {
   }
   new ResizeObserver(resize).observe(view);resize();
   const loader=new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
-  asset=await loader.loadAsync('./assets/town.glb?v=ep5',e=>{
+  asset=await loader.loadAsync('./assets/town.glb?v=ep5b',e=>{
     if(e.lengthComputable && e.total)$('map-status').textContent='Loading the town\u2026 '+Math.round(e.loaded/e.total*100)+'%';
   });
   await roster;
@@ -1250,14 +1250,23 @@ async function start() {
     const front=new T.Mesh(new T.PlaneGeometry(.30,.062),winMat);
     front.position.set(-4.135+dx,wy,2.11-.165);nightGroup.add(front);
   }
-  // Block A occupied flats (A1-01..A1-10 and A2-01) glowing warmly at night.
+  // Block A occupied flats (A1-01..A1-10 and A2-01..A2-04) glowing warmly at night.
   for(let k=0;k<10;k++) {
     const wx=1.33+k*.36;
     const pane=new T.Mesh(new T.PlaneGeometry(.15,.075),winMat);
     pane.position.set(wx,.33,1.435);nightGroup.add(pane);
   }
-  const a2=new T.Mesh(new T.PlaneGeometry(.15,.075),winMat);
-  a2.position.set(1.33,.53,1.435);nightGroup.add(a2);
+  for(let k=0;k<4;k++) {
+    const wx=1.33+k*.36;
+    const pane=new T.Mesh(new T.PlaneGeometry(.15,.075),winMat);
+    pane.position.set(wx,.53,1.435);nightGroup.add(pane);
+  }
+  // Warm boutique veranda lights on the 4 new Episode 5 shops (Pilates, Pet Boarding, Bakery, Gym).
+  for(const bx of [1.10,1.80,2.50,3.20]) {
+    addGlow(bx,.23,-.50,.15);
+  }
+  const boutLight=new T.PointLight(0xffcb80,1.5,3.8,1.5);
+  boutLight.position.set(2.15,.65,-.45);nightGroup.add(boutLight);
   // Subtle twinkling night stars high in the sky dome.
   const starDotMat=new T.MeshBasicMaterial({color:0xfff7dc,transparent:true,opacity:.85,depthWrite:false});
   for(let i=0;i<36;i++) {
@@ -1572,7 +1581,7 @@ async function start() {
   }
   todo=[
     {name:'Pasar Malam night mode',note:'Switch between sunny day and glowing night with fireflies',tone:'#2b4670',go:()=>{setNight(!nightMode);sound.good();}},
-    {name:'Town roadmap (72 / 85)',note:'See upcoming unlocks and open shop jobs',tone:'#244e3b',go:openRoadmap},
+    {name:'Town roadmap (75 / 85)',note:'10 more for Badminton Hall + Penthouse lucky draw',tone:'#244e3b',go:openRoadmap},
     {name:'Swim in a mansion pool',note:'Mansion Row · cannonballs allowed',tone:'#3f8fa6',go:()=>{const q=pools.find(o=>o.o===me)||pools[Math.floor(Math.random()*pools.length)];if(q)startWalk({x:q.gate,z:-3.62,face:Math.PI});}},
     {name:'Playground swing',note:'Hop on and push',tone:'#3f6e9a',go:()=>startWalk({x:SWING[0],z:2.52,face:Math.PI})},
     {name:'Playground slide',note:'Up the tower and down',tone:'#c58a2b',go:()=>startWalk(boarding)},
@@ -1730,8 +1739,10 @@ async function start() {
       const [small,big,foot,dy,dz,width,height]=shop.board,plate=document.createElement('canvas');plate.width=768;plate.height=Math.round(768*height/width);
       const p=plate.getContext('2d'),h=plate.height;p.textAlign='center';p.textBaseline='middle';
       p.fillStyle=shop.boardColor || '#8a2a26';p.fillRect(0,0,768,h);p.fillStyle='#f7e6bf';
-      p.font='600 26px "DM Sans",Arial,sans-serif';p.letterSpacing='3px';p.fillText(small,384,h*.19);p.fillText(foot,384,h*.84);
-      p.font='700 78px "DM Sans",Arial,sans-serif';p.letterSpacing='2px';p.fillText(big,384,h*.52);
+      p.font='600 26px "DM Sans",Arial,sans-serif';p.letterSpacing='3px';
+      if(small)p.fillText(small,384,h*.19);
+      p.fillText(foot,384,small?h*.84:h*.80);
+      p.font='700 '+(small?78:66)+'px "DM Sans",Arial,sans-serif';p.letterSpacing='2px';p.fillText(big,384,small?h*.52:h*.39);
       const picture=new T.CanvasTexture(plate);picture.colorSpace=T.SRGBColorSpace;picture.anisotropy=8;
       const board=new T.Mesh(new T.PlaneGeometry(width,height),new T.MeshBasicMaterial({map:picture,color:0xd8d2c6}));
       board.position.set(shop.point[0],dy,shop.point[2]+dz);scene.add(board);
