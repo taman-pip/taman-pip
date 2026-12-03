@@ -233,3 +233,34 @@ button.tile:hover{background:#e9eee1}
 #counter-order:empty{display:none}
 #counter-order,#card-note{color:var(--forest)}
 #card-note{font-size:14px;margin:8px 0}
+
+/* Night mode & Town roadmap (Episode 5) */
+body.night .map-area{background:radial-gradient(ellipse at 50% 34%,#263d5c,#111d30 86%)}
+body.night #night{background:#f4ce70;color:#2b3a1e}
+body.night .map-label{background:#182738dd;border-color:#3a5270;color:#f7eed9}
+body.night .map-label svg{color:#f4ce70}
+body.night .compass{color:#f7eed9}
+body.night .compass:hover{background:#ffffff22}
+body.night #needle{background:linear-gradient(180deg,#f4ce70 50%,#6d839e 50%)}
+body.night #gesture-hint,body.night #walk-hint{background:#162435cc;color:#dce6f2}
+#roadmap{width:min(440px,94vw);max-width:none;max-height:90dvh;padding:20px 20px 16px;overflow:auto}
+.road-bar{height:10px;border-radius:99px;background:#e4e9da;margin:14px 0 12px;overflow:hidden}
+.road-bar i{display:block;height:100%;width:84.7%;background:linear-gradient(90deg,#2c533d,#d6a136);border-radius:99px;transition:width .35s ease}
+.road-list{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.road-list li{display:grid;gap:2px;padding:11px 13px;border-radius:13px;border:1px solid var(--line);background:#f6f7ee}
+.road-list li.next{background:#213f31;border-color:#213f31;color:#fbf3e2}
+.road-list small{font-size:11.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.road-list li.next small{color:#f4ce70}
+.road-list strong{font:400 19px/1.2 "DM Serif",Georgia,serif;letter-spacing:-.2px}
+.road-list span{font-size:13.5px;color:var(--muted)}
+.road-list li.next span{color:#d6e0cf}
+.road-jobs{margin:0 0 14px;padding-top:10px;border-top:1px solid var(--line)}
+.road-jobs h3{margin:0 0 8px;font-size:12.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.job-chips{display:flex;flex-wrap:wrap;gap:6px}
+.job-chips span{padding:5px 10px;border-radius:20px;background:#eef2e6;border:1px solid #cad5c0;font-size:12.5px;font-weight:650;color:var(--ink)}
+.road-actions{display:flex;flex-wrap:wrap;gap:8px}
+.road-actions button,.road-actions a{flex:1;min-width:140px;display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 14px;border-radius:11px;font-size:14px;font-weight:700;text-decoration:none}
+.road-actions .primary{background:var(--forest);color:#fff}
+.road-actions .primary:hover{background:#234532}
+.road-link{background:#f4ce70;color:#2b3a1e}
+.road-link:hover{background:#f7d98a}

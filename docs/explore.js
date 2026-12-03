@@ -1,5 +1,5 @@
-import { games, openGames } from './games.js?v=egg-audio';
-import { sound } from './sound.js?v=egg-audio';
+import { games, openGames } from './games.js?v=202612031413';
+import { sound } from './sound.js?v=202612031413';
 const places = [
   { id: 'market', name: 'Pasar Malam', type: 'Night market', tone: '#bb6845', point: [6.58, .14, 3.14], distance: 4.5, angle: .35, tilt: .91 },
   { id: 'gate', name: 'Town entrance', type: 'Welcome arch', tone: '#658052', point: [0, .15, 5.75], distance: 1.95, angle: .20, tilt: 1.22 },
@@ -10,7 +10,7 @@ const places = [
 ];
 // The same catalogue places the Episode 3 Blender stalls and their map destinations.
 try {
-  const response = await fetch('./assets/episode3-places.json?v=move-in-4');
+  const response = await fetch('./assets/episode3-places.json?v=ep5');
   if (!response.ok) throw new Error('Market catalogue ' + response.status);
   for (const shop of await response.json()) {
     places.push({detail: true, type: 'Pasar Malam', tone: '#ad6652', distance: .74,
@@ -221,8 +221,7 @@ function gameHere() {
   return games.find(o => o.id === id);
 }
 const hlrMenu=['Ramly burger','Drink','Roti John','Roti canai','Nasi lemak'];
-const partyStarts=Date.parse('2026-11-23T15:40:00+08:00');
-const partyOpen=()=>Date.now()>=partyStarts && Date.now()<partyStarts+48*60*60*1000;
+const partyOpen=()=>true;
 function counterLabel(place) {
   if(place?.id==='gerai-hlr')return 'Food & SPX counter';
   if(place?.id==='fried-rice' && partyOpen())return 'Free welcome meal';
@@ -233,7 +232,7 @@ function openCounter(place) {
   const hlr=place.id==='gerai-hlr',camry=me?.u==='camry_6681';
   $('counter-title').textContent=hlr?place.name:'Fried rice welcome party';
   $('counter-info').textContent=hlr?'Order from @hlracing19 or collect your in-game SPX parcel.':
-    '@i.am.blue.balls is treating new neighbours to fried rice until 3:40 pm on 25 November, Malaysian time.';
+    '@i.am.blue.balls is celebrating the stall opening with a free plate of fried rice for neighbours and newcomers.';
   const key='taman-pip-counter/'+place.id+'/'+(me?.u || 'visitor');
   let collected=false;
   try{collected=localStorage.getItem(key)==='yes';}catch{}
@@ -447,11 +446,13 @@ const order = ['pip', 'mansion', 'semi', 'terrace', 'apartment', 'stall'];
 const linkedGame = {flip: 'hus', special: 'hus', huss: 'hus'}[params.get('game')] || params.get('game');   // a shared score opens the stall its game is played at
 const linkedPlace = places.find(p => p.id === params.get('place')) || places.find(p => linkedGame && stallGame[p.id] === linkedGame);
 if (linkedPlace) choose(linkedPlace, true);
-const roster = fetch('./assets/residents.json?v=move-in-4').then(r => r.json()).then(data => {
+const roster = fetch('./assets/residents.json?v=ep5').then(r => r.json()).then(data => {
   people = data.residents.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind) || a.lot.localeCompare(b.lot));
   const count = people.filter(o => o.kind !== 'pip').length;
-  const flats = data.apartments - people.filter(o => o.kind === 'apartment').length;
-  $('milestone-text').textContent = flats + ' apartments to go';
+  const toNext = Math.max(0, 85 - count);
+  $('milestone-text').textContent = toNext ? toNext + ' more to Badminton Hall' : '85 reached · Badminton Hall!';
+  $('roadmap-sub').textContent = count + ' of 85 neighbours · ' + (toNext ? toNext + ' more to unlock Tier 1' : 'Tier 1 unlocked!');
+  $('roadmap-fill').style.width = Math.min(100, (count / 85) * 100).toFixed(1) + '%';
   const find = name => name && people.find(o => o.u.toLowerCase() === name.toLowerCase().replace(/^@/, ''));
   let saved = null; try { saved = localStorage.getItem('taman-pip-me'); } catch {}
   me = find(params.get('as')) || (!params.get('u') && find(saved)) || null;
@@ -460,6 +461,34 @@ const roster = fetch('./assets/residents.json?v=move-in-4').then(r => r.json()).
   if (first && !linkedPlace) visit(first, true);
   return people;
 }).catch(error => { console.error('Residents:', error); return []; });
+
+function openRoadmap() {
+  if ($('guide').open) $('guide').close();
+  if (!$('roadmap').open) $('roadmap').showModal();
+}
+$('roadmap-open').onclick = openRoadmap;
+$('roadmap-close').onclick = () => $('roadmap').close();
+$('roadmap').onclick = event => { if (event.target === $('roadmap')) $('roadmap').close(); };
+$('roadmap-site').onclick = () => {
+  $('roadmap').close();
+  const site = places.find(p => p.id === 'badminton-site');
+  if (site) choose(site);
+};
+
+let nightMode = false;
+try { nightMode = params.has('night') ? params.get('night') !== '0' : localStorage.getItem('taman-pip-night') === '1'; } catch {}
+let applyNight = () => {};
+function setNight(on, save = true) {
+  nightMode = !!on;
+  document.body.classList.toggle('night', nightMode);
+  $('night').setAttribute('aria-pressed', String(nightMode));
+  $('night-icon').setAttribute('href', nightMode ? '#i-sun' : '#i-moon');
+  sound.night(nightMode);
+  if (save) { try { localStorage.setItem('taman-pip-night', nightMode ? '1' : '0'); } catch {} }
+  applyNight(nightMode);
+}
+$('night').onclick = () => { setNight(!nightMode); sound.good(); };
+setNight(nightMode, false);
 
 async function start() {
   const T = await import('./assets/engine.js?v=porch-light');
@@ -774,7 +803,7 @@ async function start() {
   }
   new ResizeObserver(resize).observe(view);resize();
   const loader=new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder);
-  asset=await loader.loadAsync('./assets/town.glb?v=move-in-4',e=>{
+  asset=await loader.loadAsync('./assets/town.glb?v=ep5',e=>{
     if(e.lengthComputable && e.total)$('map-status').textContent='Loading the town\u2026 '+Math.round(e.loaded/e.total*100)+'%';
   });
   await roster;
@@ -1160,8 +1189,120 @@ async function start() {
   }
   let hop=null, propClock=0, puffDue=0;
   tappable.push([roadster,'roadster',.3,()=>{if(!hop){hop={start:performance.now(),length:6200,last:home.clone()};sound.fly(6.2);for(let i=0;i<6;i++)puff(home.x,home.y+.02,home.z,.25,.16,.9);wake();}}]);
+
+  // ---- Pasar Malam Night Mode: warm pools of light, glowing stall bulbs, lit Antilia & Block A windows,
+  // night stars and golden fireflies drifting over the pond and central lawn.
+  const nightGroup=new Group();
+  nightGroup.visible=false;
+  scene.add(nightGroup);
+  const glowTex=picture(64,64,g=>{
+    const grad=g.createRadialGradient(32,32,2,32,32,31);
+    grad.addColorStop(0,'rgba(255,244,196,1)');
+    grad.addColorStop(.32,'rgba(255,204,102,.78)');
+    grad.addColorStop(.7,'rgba(255,152,48,.22)');
+    grad.addColorStop(1,'rgba(255,140,40,0)');
+    g.fillStyle=grad;g.fillRect(0,0,64,64);
+  });
+  const fireflyTex=picture(64,64,g=>{
+    const grad=g.createRadialGradient(32,32,2,32,32,31);
+    grad.addColorStop(0,'rgba(255,255,214,1)');
+    grad.addColorStop(.4,'rgba(232,255,124,.72)');
+    grad.addColorStop(1,'rgba(190,235,80,0)');
+    g.fillStyle=grad;g.fillRect(0,0,64,64);
+  });
+  const nightBillboards=[];
+  const bulbMat=new T.MeshBasicMaterial({map:glowTex,transparent:true,depthWrite:false,opacity:.92});
+  const bulbGeo=new T.PlaneGeometry(1,1);
+  function addGlow(x,y,z,size=.16) {
+    const m=new T.Mesh(bulbGeo,bulbMat);
+    m.position.set(x,y,z);m.scale.set(size,size,1);m.renderOrder=2;
+    nightGroup.add(m);nightBillboards.push(m);
+  }
+  // Real warm point lights bathing the pasar malam, shophouses, entrance arch, Antilia and Block A.
+  for(const [x,y,z,col,int,dist] of [
+    [7.55,.78,3.88,0xffb454,2.2,4.4],
+    [5.55,.72,2.85,0xffbe63,1.8,3.8],
+    [3.25,.80,4.28,0xffc778,1.8,4.8],
+    [0.0,.76,5.55,0xffc97d,1.6,3.6],
+    [-4.14,.96,2.11,0xffcf82,1.6,3.4],
+    [3.0,.88,1.35,0xffdca0,1.4,4.2],
+    [1.85,.62,2.45,0xffcc82,1.1,2.8]
+  ]) {
+    const pl=new T.PointLight(col,int,dist,1.5);
+    pl.position.set(x,y,z);nightGroup.add(pl);
+  }
+  // Pasar malam string-light bulbs along both aisles and frontage stalls.
+  for(let x=6.45;x<=8.95;x+=.31){addGlow(x,.375,3.20,.14);addGlow(x,.375,4.55,.14);}
+  for(let x=4.85;x<=6.25;x+=.28){addGlow(x,.36,2.52,.13);addGlow(x,.36,3.18,.13);}
+  addGlow(7.36,.375,2.55,.16);
+  // Shophouse veranda lanterns and entrance arch lanterns.
+  for(let x=1.08;x<=5.50;x+=.55)addGlow(x,.33,3.92,.14);
+  for(const sx of [-.34,.34])addGlow(sx,.44,5.74,.18);
+  addGlow(-.42,.26,4.95,.14);
+  // Antilia skyscraper (T20) warm lit glass floors so it glows like a jewel box at night.
+  const winMat=new T.MeshBasicMaterial({color:0xffe29a,side:2});
+  for(let fl=0;fl<7;fl++) {
+    const wy=.418+fl*.119, dx=[0,.036,-.027][fl%3];
+    for(const side of [-1,1]) {
+      const pane=new T.Mesh(new T.PlaneGeometry(.24,.062),winMat);
+      pane.position.set(-4.135+dx+side*.214,wy,2.11);pane.rotation.y=Math.PI/2;nightGroup.add(pane);
+    }
+    const front=new T.Mesh(new T.PlaneGeometry(.30,.062),winMat);
+    front.position.set(-4.135+dx,wy,2.11-.165);nightGroup.add(front);
+  }
+  // Block A occupied flats (A1-01..A1-10 and A2-01) glowing warmly at night.
+  for(let k=0;k<10;k++) {
+    const wx=1.33+k*.36;
+    const pane=new T.Mesh(new T.PlaneGeometry(.15,.075),winMat);
+    pane.position.set(wx,.33,1.435);nightGroup.add(pane);
+  }
+  const a2=new T.Mesh(new T.PlaneGeometry(.15,.075),winMat);
+  a2.position.set(1.33,.53,1.435);nightGroup.add(a2);
+  // Subtle twinkling night stars high in the sky dome.
+  const starDotMat=new T.MeshBasicMaterial({color:0xfff7dc,transparent:true,opacity:.85,depthWrite:false});
+  for(let i=0;i<36;i++) {
+    const ang=(i*2.39996)%(Math.PI*2), r=15.5+(i%5)*1.4, sy=3.8+(i%7)*1.15;
+    const st=new T.Mesh(bulbGeo,starDotMat);
+    st.position.set(Math.cos(ang)*r,sy,Math.sin(ang)*r);
+    const sz=.09+(i%3)*.045;st.scale.set(sz,sz,1);nightGroup.add(st);nightBillboards.push(st);
+  }
+  // Golden fireflies drifting gently over the pond, playground and 85-neighbour lawn.
+  const fireflies=Array.from({length:26},(_,i)=>{
+    const homeSpots=[[7.3,2.2,1.1],[4.2,-.65,1.25],[1.85,2.45,.95],[5.8,1.5,.9]];
+    const [cx,cz,rad]=homeSpots[i%homeSpots.length];
+    const mat=new T.MeshBasicMaterial({map:fireflyTex,transparent:true,depthWrite:false,opacity:.8});
+    const mesh=new T.Mesh(bulbGeo,mat);mesh.renderOrder=3;nightGroup.add(mesh);
+    return {mesh,mat,cx,cz,rad,ph:i*1.7,sp:.45+(i%5)*.14,by:.12+(i%4)*.07};
+  });
+  applyNight=on=>{
+    if(on) {
+      sky.color.setHex(0x3f5d92);sky.groundColor.setHex(0x182538);sky.intensity=.66;
+      sun.color.setHex(0x95b8ff);sun.intensity=.74;sun.position.set(6,13,-9);
+      shadow.material.opacity=.45;
+    } else {
+      sky.color.setHex(0xfff8dc);sky.groundColor.setHex(0xb5d1b7);sky.intensity=1.68;
+      sun.color.setHex(0xffefd8);sun.intensity=2.45;sun.position.set(-8,15,8);
+      shadow.material.opacity=1;
+    }
+    nightGroup.visible=on;
+    renderer.shadowMap.needsUpdate=true;
+    wake();
+  };
+  applyNight(nightMode);
+
   props=now=>{
     const dt=Math.min(.05,(now-propClock)/1000||0);propClock=now;busy=false;
+    if(nightMode) {
+      const t=now/1000;
+      for(const b of nightBillboards)b.quaternion.copy(camera.quaternion);
+      for(const f of fireflies) {
+        const a=t*f.sp+f.ph;
+        f.mesh.position.set(f.cx+Math.cos(a)*f.rad*.65,f.by+Math.sin(a*1.7+f.ph)*.07,f.cz+Math.sin(a*.85)*f.rad*.55);
+        const s=.075+.035*Math.sin(t*3.2+f.ph);
+        f.mesh.scale.set(s,s,1);f.mat.opacity=.32+.62*(.5+.5*Math.sin(t*2.6+f.ph*2));
+        f.mesh.quaternion.copy(camera.quaternion);
+      }
+    }
     for(const gate of gates) {
       const near=walking && hero && Math.hypot(hero.x-gate.x,hero.z-gate.z)<.8;
       const goal=near || folk.some(n=>n.root.visible && Math.hypot(n.x-gate.x,n.z-gate.z)<.5)?1:0;   // it lifts for the neighbours too
@@ -1430,6 +1571,8 @@ async function start() {
     return true;
   }
   todo=[
+    {name:'Pasar Malam night mode',note:'Switch between sunny day and glowing night with fireflies',tone:'#2b4670',go:()=>{setNight(!nightMode);sound.good();}},
+    {name:'Town roadmap (72 / 85)',note:'See upcoming unlocks and open shop jobs',tone:'#244e3b',go:openRoadmap},
     {name:'Swim in a mansion pool',note:'Mansion Row · cannonballs allowed',tone:'#3f8fa6',go:()=>{const q=pools.find(o=>o.o===me)||pools[Math.floor(Math.random()*pools.length)];if(q)startWalk({x:q.gate,z:-3.62,face:Math.PI});}},
     {name:'Playground swing',note:'Hop on and push',tone:'#3f6e9a',go:()=>startWalk({x:SWING[0],z:2.52,face:Math.PI})},
     {name:'Playground slide',note:'Up the tower and down',tone:'#c58a2b',go:()=>startWalk(boarding)},

@@ -1,7 +1,7 @@
 // Every sound in the town is made here. The tune, the birds and the pasar malam are synthesised; the one
 // recording is the burger stall's "Huss Huss Huss" (assets/hus.wav, by @thedrizzleshow, used with permission). Browsers only allow sound after a tap, so it starts on the first one.
 let ctx = null, master = null, hiss = null, timer = 0, tune = null, step = 0, due = 0, playing = false, market = 0, grill = null, murmur = null, callAt = 0, birdAt = 0;
-let muted = false, around = 0, atStall = false;
+let muted = false, around = 0, atStall = false, nightOn = false;
 try { muted = localStorage.getItem('taman-pip-mute') === '1'; } catch {}
 const listeners = new Set();
 
@@ -103,10 +103,16 @@ function tick() {
     burgerCall(now + .05, loud);
     callAt = now + (close > .5 || atStall ? 6 : 11) + Math.random() * 6;
   }
-  if (tune === tunes.town && playing && market < .5 && now > birdAt) {   // a bird somewhere in the forest
-    const base = 2600 + Math.random() * 1400, count = 2 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < count; i++) note(now + .05 + i * .11, base + (i % 2) * 380, .09, .02, 'sine');
-    birdAt = now + 4 + Math.random() * 7;
+  if (tune === tunes.town && playing && market < .5 && now > birdAt) {   // forest birds by day, warm crickets at night
+    if (nightOn) {
+      const base = 4150 + Math.random() * 450, chirps = 3 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < chirps; i++) note(now + .04 + i * .065, base, .042, .012, 'sine');
+      birdAt = now + 2.6 + Math.random() * 4.2;
+    } else {
+      const base = 2600 + Math.random() * 1400, count = 2 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < count; i++) note(now + .05 + i * .11, base + (i % 2) * 380, .09, .02, 'sine');
+      birdAt = now + 4 + Math.random() * 7;
+    }
   }
 }
 function hear() { market = atStall ? 1 : around; level(grill, .05 * market); level(murmur, .11 * market); }
@@ -125,6 +131,7 @@ export const sound = {
   music(name) { const next = tunes[name] || null; if (next !== tune) { tune = next; step = 0; due = 0; } },
   // How much of the pasar malam can be heard, 0 to 1: sizzle, a murmur of people, and the stall calls.
   market(amount) { around = amount; hear(); },
+  night(on) { nightOn = !!on; },
   // While a stall game is open the market is right there, whatever the map is showing.
   stall(on) { atStall = on; hear(); },
   // One fold, one huss. `nth` (0, 1, 2) drops the pitch a little each time, as in the film.
